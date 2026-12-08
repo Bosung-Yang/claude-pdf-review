@@ -88,6 +88,7 @@ class Review:
             shutil.copy(self.saved, self.saved + ".broken")
             self.comments = []
         self.error = ""
+        self.sweep()
 
     def upgrade(self, c):
         if "boxes" not in c:  # 0.2 kept one line or region, and no version
@@ -97,6 +98,14 @@ class Review:
         if c["state"] == "sending":  # whether it arrived is not known
             c["state"] = "draft"
         return c
+
+    def sweep(self):
+        """Removes day-old pictures whose comments are gone."""
+        used = {c.get("image") for c in self.comments}
+        for name in os.listdir(self.crops) if os.path.isdir(self.crops) else []:
+            path = os.path.join(self.crops, name)
+            if path not in used and time.time() - os.path.getmtime(path) > 86400:
+                os.remove(path)
 
     def stamp(self):
         try:
@@ -147,8 +156,14 @@ class Review:
             for c in [c for c in self.comments if c["id"] == value["id"]]:
                 self.comments.remove(c)
                 self.store()
-                if c.get("image") and os.path.exists(c["image"]):
+                # Claude may still have to open a sent picture: sweep() removes it later.
+                if c["state"] == "draft" and c.get("image") and os.path.exists(c["image"]):
                     os.remove(c["image"])
+
+    def clear(self, value):
+        with self.lock:
+            self.comments = [c for c in self.comments if c["state"] != "sent" or c["id"] not in value["ids"]]
+            self.store()
 
     def send(self, _):
         with self.lock:
@@ -289,8 +304,8 @@ def main():
                 self.reply(f.read(), "image/png")
 
         def post(self, r):
-            act = {"put": review.put, "delete": review.delete, "send": review.send, "ack": review.ack,
-                   "language": review.speak}[r[0]]
+            act = {"put": review.put, "delete": review.delete, "clear": review.clear,
+                   "send": review.send, "ack": review.ack, "language": review.speak}[r[0]]
             act(json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0)))))
             self.reply(review.view())
 

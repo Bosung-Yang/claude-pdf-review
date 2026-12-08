@@ -27,6 +27,8 @@ button{cursor:pointer;white-space:nowrap}button:disabled{opacity:.45;cursor:defa
 aside{overflow:auto;background:var(--panel);border-left:1px solid var(--line);padding:12px}
 .item{padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer;overflow-wrap:anywhere;white-space:pre-wrap}
 .item small{display:block;color:var(--dim);white-space:normal}
+#clear{float:right}#clear.sure{color:var(--accent);border-color:var(--accent)}
+.item .x{float:right;border:0;padding:0 6px;color:var(--dim)}.item .x:hover{color:var(--accent)}
 #hint,#status{color:var(--dim);font-size:13px}
 @media(max-width:720px){body{grid-template:auto 1fr auto/1fr}aside{max-height:28vh;border-left:0;border-top:1px solid var(--line)}#name{font-size:12px}}
 </style></head><body>
@@ -34,7 +36,7 @@ aside{overflow:auto;background:var(--panel);border-left:1px solid var(--line);pa
 <button id="out">−</button><button id="in">+</button>
 <select id="lang" aria-label="Language"><option value="en">English</option><option value="ko">한국어</option></select></header>
 <main id="view"></main>
-<aside><button id="send" class="main" disabled></button><div id="status" role="status"></div>
+<aside><button id="send" class="main" disabled></button><button id="clear" hidden></button><div id="status" role="status"></div>
 <p id="hint"></p><div id="list"></div></aside>
 <script>
 const $=id=>document.getElementById(id),view=$('view')
@@ -44,7 +46,7 @@ const TEXT={
   en:{page:n=>`Page ${n}`,state:{draft:'',sending:' · Waiting to be delivered',sent:' · Sent'},
     place:{here:'',finding:' · Looking for it in the changed PDF',lost:' · Not found in the changed PDF'},
     send:n=>n?`Send ${n} comment${n>1?'s':''}`:'Send comments',hint:'Click a sentence, or drag over a figure or table, to comment on it.',
-    placeholder:'Comment (Enter to save, Shift+Enter for a new line)',save:'Save',cancel:'Cancel',remove:'Delete',
+    placeholder:'Comment (Enter to save, Shift+Enter for a new line)',save:'Save',cancel:'Cancel',remove:'Delete',clear:n=>`Clear sent (${n})`,sure:n=>`Delete ${n}?`,
     goto:'Page number',out:'Zoom out',in:'Zoom in',failed:'Failed: ',openFailed:'Could not open: ',pageFailed:n=>`Could not show page ${n}: `,
     notSent:'Not delivered to the chat: ',delivered:'Delivered to the chat.',changed:'Showing the changed PDF.',
     changedWait:'The PDF has changed. It is shown once you finish this comment.',down:'The viewer has stopped. Run /pdf-review again.',
@@ -52,7 +54,7 @@ const TEXT={
   ko:{page:n=>`${n}페이지`,state:{draft:'',sending:' · 전달 대기 중',sent:' · 보냄'},
     place:{here:'',finding:' · 바뀐 PDF에서 위치 찾는 중',lost:' · PDF가 바뀌어 위치를 찾지 못함'},
     send:n=>n?`코멘트 ${n}개 보내기`:'코멘트 보내기',hint:'문장을 클릭하거나, 그림·표 영역을 드래그해서 코멘트를 남기세요.',
-    placeholder:'코멘트 (Enter 저장, Shift+Enter 줄바꿈)',save:'저장',cancel:'취소',remove:'삭제',
+    placeholder:'코멘트 (Enter 저장, Shift+Enter 줄바꿈)',save:'저장',cancel:'취소',remove:'삭제',clear:n=>`보낸 내역 삭제 (${n})`,sure:n=>`${n}개 삭제할까요?`,
     goto:'페이지 번호',out:'축소',in:'확대',failed:'실패: ',openFailed:'열지 못했습니다: ',pageFailed:n=>`${n}페이지 표시 실패: `,
     notSent:'채팅에 전달되지 않았습니다: ',delivered:'채팅에 전달했습니다.',changed:'바뀐 PDF를 표시했습니다.',
     changedWait:'PDF가 바뀌었습니다. 작성 중인 코멘트를 마치면 새로 표시합니다.',down:'뷰어 연결이 끊겼습니다. /pdf-review 를 다시 실행해 주세요.',
@@ -61,7 +63,7 @@ let T=TEXT.en
 const why=e=>T.errors[e.message]||e.message
 function speak(language){T=TEXT[language]||TEXT.en;document.documentElement.lang=$('lang').value=language
   $('hint').textContent=T.hint;for(const id of ['goto','out','in'])$(id).setAttribute('aria-label',T[id]);say('');draw()}
-let doc,comments=[],nodes=[],texts=[],zoom=1,shown='',io
+let doc,comments=[],nodes=[],texts=[],zoom=1,shown='',io,sure=null
 const api=async(path,body)=>{const r=await fetch(path,body===undefined?{}:{method:'POST',body:JSON.stringify(body)});const v=await r.json();if(!r.ok)throw Error(v.error);return v}
 const say=t=>$('status').textContent=t
 function size(){const room=view.clientWidth-32;nodes.forEach((n,i)=>{const p=doc.pages[i],w=Math.min(room,900)*zoom;n.style.width=w+'px';n.style.height=w*p.height/p.width+'px'})}
@@ -84,10 +86,27 @@ function draw(){
       if(!k){first=m;m.append(el('b','',i+1))}m.onpointerdown=e=>e.stopPropagation();m.onclick=()=>edit(c);nodes[c.page].append(m)})
     const it=el('div','item'+(c.place==='lost'?' lost':''));it.append(el('small','',`${i+1} · ${T.page(c.page+1)}${T.state[c.state]}${T.place[c.place]}`))
     if(!first&&c.quote)it.append(el('small','','“'+c.quote.slice(0,160)+'”'))
+    if(c.state==='sent'){const x=el('button','x','×');x.title=T.remove;x.setAttribute('aria-label',T.remove);x.onclick=e=>{e.stopPropagation();clear([c.id])};it.prepend(x)}
     it.append(c.text)
     it.onclick=()=>{first?.scrollIntoView({block:'center'});edit(c,first?null:it)};$('list').append(it)})
   const n=comments.filter(c=>c.state==='draft').length
   $('send').disabled=!n;$('send').textContent=T.send(n)
+  sure=null;const sent=comments.filter(c=>c.state==='sent').length
+  $('clear').hidden=!sent;$('clear').className='';$('clear').textContent=T.clear(sent)
+}
+// Deletes sent comments. A comment being written on a page stays open.
+async function clear(ids){
+  try{const v=await api('clear',{ids});if($('list').contains($('edit')))close()
+    if(v.hash!==doc.hash)return take(v)
+    comments=v.comments;shown='';say('');draw()
+  }catch(e){draw();say(T.failed+why(e))}
+}
+// The second click deletes what the first one counted.
+$('clear').onclick=()=>{
+  if(sure)return clear(sure)
+  const ids=sure=comments.filter(c=>c.state==='sent').map(c=>c.id)
+  $('clear').className='sure';$('clear').textContent=T.sure(ids.length)
+  setTimeout(()=>{if(sure===ids){sure=null;$('clear').className='';$('clear').textContent=T.clear(ids.length)}},4000)
 }
 const close=()=>{$('edit')?.remove();document.querySelectorAll('.drag').forEach(n=>n.remove())}
 function edit(c,item){

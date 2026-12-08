@@ -10,6 +10,7 @@ Open a PDF in a viewer, comment on its sentences and figures, and send the comme
 - **Drag over a figure or table** to comment on that region. Claude gets it as an image file.
 - **Send** the comments to the chat with their page and quoted text. They are marked as sent only once they arrive.
 - **Recompile the PDF** and the viewer shows the new version, moving each comment to its sentence. Comments it cannot place stay in the list.
+- **Clear sent comments** all at once, or one by one with ×. Unsent comments stay.
 
 This is an unofficial community plugin, not made by Anthropic.
 
@@ -71,7 +72,7 @@ The choice is kept across sessions, and also sets the language of the messages s
 
 - The PDF is read and drawn on your Mac. The viewer's server listens on `127.0.0.1` only, at an address with a random token.
 - What you send goes to Claude like any chat message: the file's path, your comments and the quoted text. Claude may also open the images and the PDF.
-- Comments and cropped images are stored in `~/.claude/pdf-review`. The PDF itself is never changed. Delete that folder to remove them.
+- Comments and cropped images are stored in `~/.claude/pdf-review`. The PDF itself is never changed. Images of deleted sent comments are removed when you open that PDF a day or more later. Delete that folder to remove everything.
 
 ## Limits
 
