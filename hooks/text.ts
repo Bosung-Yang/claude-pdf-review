@@ -4,8 +4,8 @@ export const isLanguage = (value: unknown): value is Language => value === 'en' 
 
 const en = {
   description: 'Open a PDF in a viewer and comment on it',
-  hint: '<file.pdf> | --lang en|ko',
-  usage: 'Usage: /pdf-review <file.pdf>\nLanguage: /pdf-review --lang en|ko',
+  hint: '[file.pdf] | --lang en|ko',
+  usage: 'Usage: /pdf-review <file.pdf>\nReopen the last PDF: /pdf-review\nLanguage: /pdf-review --lang en|ko',
   languageSet: 'PDF Review is now in English. A viewer that is already open changes when you pick the language in it.',
   notReady: 'The plugin is not ready yet. Try again in a moment.',
   errors: {
@@ -34,8 +34,8 @@ const en = {
 
 const ko: typeof en = {
   description: 'PDF를 뷰어로 열고 코멘트를 남깁니다',
-  hint: '<파일.pdf> | --lang en|ko',
-  usage: '사용법: /pdf-review <파일.pdf>\n언어: /pdf-review --lang en|ko',
+  hint: '[파일.pdf] | --lang en|ko',
+  usage: '사용법: /pdf-review <파일.pdf>\n마지막 PDF 다시 열기: /pdf-review\n언어: /pdf-review --lang en|ko',
   languageSet: 'PDF Review를 한국어로 표시합니다. 이미 열린 뷰어는 뷰어 안에서 언어를 바꿔 주세요.',
   notReady: '플러그인이 아직 준비되지 않았습니다. 잠시 후 다시 시도해 주세요.',
   errors: {

@@ -54,7 +54,13 @@ claude plugin install pdf-review --marketplace Bosung-Yang/claude-pdf-review
 /pdf-review ~/Downloads/paper.pdf
 ```
 
-데스크톱 앱에서는 Claude가 브라우저 창에 뷰어를 엽니다. 다른 환경에서는 출력된 주소를 브라우저로 여세요. 뷰어는 세션이 끝나면 꺼지며, 명령을 다시 실행하면 코멘트가 그대로 나타납니다.
+데스크톱 앱에서는 Claude가 브라우저 창에 뷰어를 엽니다. 다른 환경에서는 출력된 주소를 브라우저로 여세요. 뷰어는 세션이 끝나면 꺼지지만 코멘트는 남습니다.
+
+화면을 꺼 두는 등 세션을 약 30분 동안 쓰지 않으면 데스크톱 앱이 브라우저 창을 닫을 수 있습니다. 파일 이름 없이 실행하면 마지막 PDF가 다시 열립니다.
+
+```text
+/pdf-review
+```
 
 ### 언어
 

@@ -135,7 +135,22 @@ const start = ($: EngineInterface, path: string, first: Language) =>
     })()
   })
 
+/** Whether a viewer still answers; it takes up the language as it does. */
+const isUp = async ($: EngineInterface, url: string, language: Language) => {
+  try {
+    const body = JSON.stringify({ language })
+
+    return (await $.http.fetch(`${url}language`, { method: 'POST', body })).ok
+  } catch {
+    return false
+  }
+}
+
 export const register: Register = on => {
+  // The app closes the browser pane of an idle session while the viewer runs on:
+  // opening the same file again goes back to that viewer.
+  const viewers = new Map<string, Message>()
+
   // A prompt cannot be submitted through a command hook's own `$`, which holds
   // the turn; viewers and their prompts go through the session's.
   let session:
@@ -168,17 +183,23 @@ export const register: Register = on => {
 
     const language = await languageOf($)
     const say = TEXT[language]
-    const path = cleanPath(e.args)
+    const last = await $.store.get('last')
+    const path = cleanPath(e.args) || (typeof last === 'string' ? last : '')
     if (path === '') return { text: say.usage }
     if (!session) return { text: say.notReady }
     const host = session
 
-    const opened = await host.open(path, language)
+    const running = viewers.get(path)
+    const opened =
+      running?.url && (await isUp($, running.url, language)) ? running : await host.open(path, language)
     if (!opened.url) {
       const error = opened.error ?? ''
 
       return { text: say.openFailed(say.errors[error] ?? error) }
     }
+    const full = opened.path ?? path
+    viewers.set(path, opened).set(full, opened)
+    await $.store.set('last', full)
     // A mod cannot open the app's browser pane itself; Claude can.
     host.ask(say.show(opened.url), language)
 

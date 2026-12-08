@@ -52,3 +52,30 @@ for (const language of ['en', 'ko'] as const) for (const isDropped of [false, tr
   const all = sent.join('\n')
   for (const part of EXPECTED[language]) expect(all.includes(part)).toBe(true)
 })
+
+test('without a file, the last PDF opens again: in its viewer while that runs, else in a new one', async ($, on) => {
+  mock.store(on)
+  mock.clock(on)
+  let isRunning = true
+  const spawned: string[] = []
+  on('http.fetch', () => {
+    if (!isRunning) throw new Error('refused')
+    return { value: { status: 200, ok: true, headers: {}, text: '{}' } }
+  })
+  on('command.register', () => ({ value: { command: 'pdf-review' } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('process.spawn', async function* (_, e) {
+    spawned.push(e.argv[2] ?? '')
+    yield { stream: 'stdout' as const, text: JSON.stringify({ url: `http://127.0.0.1:${spawned.length}/t/`, pages: 2, path: '/home/a.pdf' }) + '\n' }
+    return { value: { code: 0, signal: null } }
+  })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  const run = async (args: string) => (await $.command.run({ command: 'pdf-review', args } as never)).text ?? ''
+  expect((await run('')).startsWith('Usage')).toBe(true)
+  expect((await run('~/a.pdf')).includes(':1/t/')).toBe(true)
+  expect((await run('')).includes(':1/t/')).toBe(true)
+  expect((await run('~/a.pdf')).includes(':1/t/')).toBe(true)
+  isRunning = false
+  expect((await run('')).includes(':2/t/')).toBe(true)
+  expect(JSON.stringify(spawned)).toBe(JSON.stringify(['~/a.pdf', '/home/a.pdf']))
+})

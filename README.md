@@ -56,7 +56,13 @@ If you see `unknown option '--marketplace'`, or the plugin shows `failed to load
 
 In the desktop app, Claude then opens the viewer in the browser pane. Elsewhere, open the printed address in your browser.
 
-The viewer runs as long as the session does. Run the command again to reopen it; your comments are kept.
+The viewer runs as long as the session does. Your comments are kept.
+
+The desktop app may close the browser pane after about 30 minutes without activity in the session, for example while the screen is off. To go back to the last PDF, run the command without a file:
+
+```text
+/pdf-review
+```
 
 ### Language
 
