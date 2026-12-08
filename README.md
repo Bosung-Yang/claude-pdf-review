@@ -17,9 +17,19 @@ This is an unofficial community plugin, not made by Anthropic.
 
 - macOS (it uses the built-in PDFKit)
 - `/usr/bin/python3`, from the Xcode Command Line Tools (`xcode-select --install`)
-- A Claude Code version that supports plugin hooks modules, an early-access feature. Tested with 2.1.335.
+- **Claude Code 2.1.335 or later.** Tested with 2.1.335 and 2.1.339; it does not load in 2.1.195. It uses plugin hooks modules, an early-access feature that may change between releases.
 
 ## Install
+
+Check your version first, and update if it is older than 2.1.335:
+
+```bash
+claude --version
+```
+
+```bash
+claude update
+```
 
 In a Claude Code terminal session:
 
@@ -34,6 +44,8 @@ claude plugin install pdf-review --marketplace Bosung-Yang/claude-pdf-review
 ```
 
 In the desktop app, click **+** next to the prompt box, then **Plugins**, **Add marketplace** with `Bosung-Yang/claude-pdf-review`, then **Add plugin**.
+
+If you see `unknown option '--marketplace'`, or the plugin shows `failed to load`, your Claude Code is too old: run `claude update` and install again.
 
 ## Use
 

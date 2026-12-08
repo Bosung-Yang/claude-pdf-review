@@ -17,9 +17,19 @@ Anthropic이 만든 공식 플러그인이 아닙니다.
 
 - macOS (내장 PDFKit 사용)
 - `/usr/bin/python3` (Xcode Command Line Tools, `xcode-select --install`)
-- 플러그인 hooks 모듈(얼리 액세스 기능)을 지원하는 Claude Code. 2.1.335에서 시험했습니다.
+- **Claude Code 2.1.335 이상.** 2.1.335와 2.1.339에서 시험했고, 2.1.195에서는 로드되지 않습니다. 얼리 액세스 기능인 플러그인 hooks 모듈을 쓰므로 이후 버전에서 동작이 바뀔 수 있습니다.
 
 ## 설치
+
+먼저 버전을 확인하고, 2.1.335보다 낮으면 업데이트하세요.
+
+```bash
+claude --version
+```
+
+```bash
+claude update
+```
 
 Claude Code 터미널 세션에서 입력합니다.
 
@@ -34,6 +44,8 @@ claude plugin install pdf-review --marketplace Bosung-Yang/claude-pdf-review
 ```
 
 데스크톱 앱에서는 입력창 옆 **+** → **Plugins** → **Add marketplace**에 `Bosung-Yang/claude-pdf-review` 입력 → **Add plugin** 순서로 설치합니다.
+
+`unknown option '--marketplace'` 오류가 나거나 플러그인이 `failed to load`로 표시되면 Claude Code 버전이 낮은 것입니다. `claude update`를 실행한 뒤 다시 설치하세요.
 
 ## 사용법
 
