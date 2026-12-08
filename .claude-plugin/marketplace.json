@@ -1,0 +1,5 @@
+{
+  "name": "pdf-review",
+  "owner": { "name": "Bosung-Yang" },
+  "plugins": [{ "name": "pdf-review", "source": "./" }]
+}
