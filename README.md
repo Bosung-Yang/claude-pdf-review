@@ -98,6 +98,26 @@ claude plugin test .
 
 `hooks/` is the plugin, `scripts/server.py` the local server, `scripts/extract.js` the PDFKit part, and `viewer/index.html` the page. Text for both languages is in `hooks/text.ts` and at the top of the viewer's script.
 
+## Changelog
+
+### 0.5.2 (2026-12-14)
+
+- Fixed: in PDFs that store a line in pieces, as many Korean ones do, single characters were selected instead of sentences. Lines are now put together by their position on the page.
+- Headings and list items are separated from the text after them.
+
+### 0.5.1 (2026-12-08)
+
+- `/pdf-review` without a file reopens the last PDF.
+- Opening a PDF again goes back to its running viewer instead of starting another one.
+
+### 0.5.0 (2026-12-08)
+
+- Sent comments can be cleared, all at once or one by one.
+
+### 0.4.0 (2026-12-08)
+
+- First public release.
+
 ## License
 
 [MIT](LICENSE)
