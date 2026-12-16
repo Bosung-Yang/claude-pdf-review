@@ -30,7 +30,7 @@ for (const language of ['en', 'ko'] as const) for (const isDropped of [false, tr
     argv = e.argv
     const out =
       JSON.stringify({ url: 'http://127.0.0.1:1/t/', pages: 2, path: '/a b.pdf' }) + '\n' +
-      JSON.stringify({ path: '/a b.pdf', batch: 'b1', send: [
+      JSON.stringify({ path: '/a b.pdf', batch: 'b1', common: '2장 리뷰', send: [
         { page: 1, kind: 'text', boxes: [[0, 0, 1, 1]], quote: 'three', text: '왜?' },
         { page: 0, kind: 'region', boxes: [[0.1, 0.2, 0.3, 0.4]], quote: '', text: '그림', image: '/c.png' },
       ] }) + '\n'
@@ -51,6 +51,7 @@ for (const language of ['en', 'ko'] as const) for (const isDropped of [false, tr
   expect(sent.some(s => s.includes('http://127.0.0.1:1/t/'))).toBe(true)
   const all = sent.join('\n')
   for (const part of EXPECTED[language]) expect(all.includes(part)).toBe(true)
+  expect(all.includes(`${language === 'en' ? 'Note on all comments' : '전체 코멘트에 대한 메모'}: 2장 리뷰`)).toBe(true)
 })
 
 test('without a file, the last PDF opens again: in its viewer while that runs, else in a new one', async ($, on) => {

@@ -20,6 +20,8 @@ type Message = {
   pages?: number
   path?: string
   send?: Comment[]
+  /** Written once for the whole batch. */
+  common?: string
   batch?: string
   /** Picked in the viewer. */
   language?: string
@@ -42,12 +44,13 @@ const where = (c: Comment, language: Language) => {
   return `${page}${say.region(x, y, w, h)}`
 }
 
-const compose = (path: string, comments: readonly Comment[], language: Language) => {
+const compose = (path: string, comments: readonly Comment[], language: Language, common = '') => {
   const say = TEXT[language]
 
   return [
     say.intro(comments.length),
     `${say.file}: ${path}`,
+    ...(common ? [`${say.common}: ${common}`] : []),
     say.note,
     ...(comments.some(c => c.image) ? [say.lookAtImages] : []),
     ...comments.map((c, i) => {
@@ -119,7 +122,7 @@ const start = ($: EngineInterface, path: string, first: Language) =>
               await $.store.set('language', language)
             } else if (send) {
               // The viewer says "sent" only once it hears this.
-              later($, compose(message.path ?? path, send, language), language, error =>
+              later($, compose(message.path ?? path, send, language, message.common), language, error =>
                 $.http.fetch(`${url}ack`, { method: 'POST', body: JSON.stringify({ batch, error }) }),
               )
             } else {

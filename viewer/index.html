@@ -29,6 +29,7 @@ aside{overflow:auto;background:var(--panel);border-left:1px solid var(--line);pa
 .item small{display:block;color:var(--dim);white-space:normal}
 #clear{float:right}#clear.sure{color:var(--accent);border-color:var(--accent)}
 .item .x{float:right;border:0;padding:0 6px;color:var(--dim)}.item .x:hover{color:var(--accent)}
+#common{width:100%;height:64px;resize:vertical;display:block;margin-bottom:8px}
 #hint,#status{color:var(--dim);font-size:13px}
 @media(max-width:720px){body{grid-template:auto 1fr auto/1fr}aside{max-height:28vh;border-left:0;border-top:1px solid var(--line)}#name{font-size:12px}}
 </style></head><body>
@@ -36,7 +37,7 @@ aside{overflow:auto;background:var(--panel);border-left:1px solid var(--line);pa
 <button id="out">−</button><button id="in">+</button>
 <select id="lang" aria-label="Language"><option value="en">English</option><option value="ko">한국어</option></select></header>
 <main id="view"></main>
-<aside><button id="send" class="main" disabled></button><button id="clear" hidden></button><div id="status" role="status"></div>
+<aside><textarea id="common"></textarea><button id="send" class="main" disabled></button><button id="clear" hidden></button><div id="status" role="status"></div>
 <p id="hint"></p><div id="list"></div></aside>
 <script>
 const $=id=>document.getElementById(id),view=$('view')
@@ -45,7 +46,7 @@ const place=(n,b)=>{['left','top','width','height'].forEach((k,i)=>n.style[k]=b[
 const TEXT={
   en:{page:n=>`Page ${n}`,state:{draft:'',sending:' · Waiting to be delivered',sent:' · Sent'},
     place:{here:'',finding:' · Looking for it in the changed PDF',lost:' · Not found in the changed PDF'},
-    send:n=>n?`Send ${n} comment${n>1?'s':''}`:'Send comments',hint:'Click a sentence, or drag over a figure or table, to comment on it.',
+    send:n=>n?`Send ${n} comment${n>1?'s':''}`:'Send comments',common:'Message sent with all the comments (optional), e.g. "These are my comments on sections 2 to 4."',hint:'Click a sentence, or drag over a figure or table, to comment on it.',
     placeholder:'Comment (Enter to save, Shift+Enter for a new line)',save:'Save',cancel:'Cancel',remove:'Delete',clear:n=>`Clear sent (${n})`,sure:n=>`Delete ${n}?`,
     goto:'Page number',out:'Zoom out',in:'Zoom in',failed:'Failed: ',openFailed:'Could not open: ',pageFailed:n=>`Could not show page ${n}: `,
     notSent:'Not delivered to the chat: ',delivered:'Delivered to the chat.',changed:'Showing the changed PDF.',
@@ -53,7 +54,7 @@ const TEXT={
     errors:{empty:'The comment is empty.',deleted:'This comment was already deleted.'}},
   ko:{page:n=>`${n}페이지`,state:{draft:'',sending:' · 전달 대기 중',sent:' · 보냄'},
     place:{here:'',finding:' · 바뀐 PDF에서 위치 찾는 중',lost:' · PDF가 바뀌어 위치를 찾지 못함'},
-    send:n=>n?`코멘트 ${n}개 보내기`:'코멘트 보내기',hint:'문장을 클릭하거나, 그림·표 영역을 드래그해서 코멘트를 남기세요.',
+    send:n=>n?`코멘트 ${n}개 보내기`:'코멘트 보내기',common:'모든 코멘트와 함께 보낼 메시지 (선택), 예: "다음은 2장부터 4장까지 리뷰한 내용입니다."',hint:'문장을 클릭하거나, 그림·표 영역을 드래그해서 코멘트를 남기세요.',
     placeholder:'코멘트 (Enter 저장, Shift+Enter 줄바꿈)',save:'저장',cancel:'취소',remove:'삭제',clear:n=>`보낸 내역 삭제 (${n})`,sure:n=>`${n}개 삭제할까요?`,
     goto:'페이지 번호',out:'축소',in:'확대',failed:'실패: ',openFailed:'열지 못했습니다: ',pageFailed:n=>`${n}페이지 표시 실패: `,
     notSent:'채팅에 전달되지 않았습니다: ',delivered:'채팅에 전달했습니다.',changed:'바뀐 PDF를 표시했습니다.',
@@ -62,7 +63,7 @@ const TEXT={
 let T=TEXT.en
 const why=e=>T.errors[e.message]||e.message
 function speak(language){T=TEXT[language]||TEXT.en;document.documentElement.lang=$('lang').value=language
-  $('hint').textContent=T.hint;for(const id of ['goto','out','in'])$(id).setAttribute('aria-label',T[id]);say('');draw()}
+  $('hint').textContent=T.hint;$('common').placeholder=$('common').ariaLabel=T.common;for(const id of ['goto','out','in'])$(id).setAttribute('aria-label',T[id]);say('');draw()}
 let doc,comments=[],nodes=[],texts=[],zoom=1,shown='',io,sure=null
 const api=async(path,body)=>{const r=await fetch(path,body===undefined?{}:{method:'POST',body:JSON.stringify(body)});const v=await r.json();if(!r.ok)throw Error(v.error);return v}
 const say=t=>$('status').textContent=t
@@ -73,6 +74,8 @@ async function take(v){
   if(doc&&v.hash!==doc.hash){if($('edit')){say(T.changedWait);return}await open();say(T.changed)}
   const key=JSON.stringify(v);if(key===shown||$('edit'))return
   const before=shown&&JSON.parse(shown);shown=key;comments=v.comments
+  // A message whose comments were not delivered comes back.
+  if(v.common&&!$('common').value)$('common').value=v.common
   if(v.error)say(T.notSent+v.error)
   else if(before&&before.comments.some(c=>c.state==='sending')&&!comments.some(c=>c.state==='sending'))say(T.delivered)
   draw()
@@ -159,7 +162,7 @@ async function open(){
   size();view.scrollTop=top;nodes.forEach(n=>io.observe(n))
 }
 $('send').onclick=async()=>{$('send').disabled=true;say('')
-  try{const v=await api('send',{});close();await take(v)}catch(e){draw();say(T.failed+why(e))}}
+  try{const v=await api('send',{common:$('common').value.trim()});$('common').value='';close();await take(v)}catch(e){draw();say(T.failed+why(e))}}
 const scale=by=>{const at=view.scrollTop/view.scrollHeight;zoom=Math.min(3,Math.max(.5,zoom*by));size();view.scrollTop=at*view.scrollHeight}
 $('lang').onchange=async()=>{const to=$('lang').value;close();try{await api('language',{language:to});speak(to)}catch(e){$('lang').value=doc.language;say(T.failed+why(e))}}
 $('in').onclick=()=>scale(1.2);$('out').onclick=()=>scale(1/1.2)

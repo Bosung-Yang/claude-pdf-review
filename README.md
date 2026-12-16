@@ -10,6 +10,7 @@ Open a PDF in a viewer, comment on its sentences and figures, and send the comme
 - **Drag over a figure or table** to comment on that region. Claude gets it as an image file.
 - **Send** the comments to the chat with their page and quoted text. They are marked as sent only once they arrive.
 - **Recompile the PDF** and the viewer shows the new version, moving each comment to its sentence. Comments it cannot place stay in the list.
+- **Add a note to all comments**, such as "These are my comments on sections 2 to 4.", in the box above Send.
 - **Clear sent comments** all at once, or one by one with ×. Unsent comments stay.
 
 This is an unofficial community plugin, not made by Anthropic.
@@ -99,6 +100,10 @@ claude plugin test .
 `hooks/` is the plugin, `scripts/server.py` the local server, `scripts/extract.js` the PDFKit part, and `viewer/index.html` the page. Text for both languages is in `hooks/text.ts` and at the top of the viewer's script.
 
 ## Changelog
+
+### 0.6.0 (2026-12-16)
+
+- A note written above Send goes with all the comments of that send. It comes back if they are not delivered.
 
 ### 0.5.2 (2026-12-14)
 

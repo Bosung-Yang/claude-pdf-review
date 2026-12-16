@@ -88,6 +88,7 @@ class Review:
             shutil.copy(self.saved, self.saved + ".broken")
             self.comments = []
         self.error = ""
+        self.common = ""  # the message of a batch that did not arrive
         self.sweep()
 
     def upgrade(self, c):
@@ -123,7 +124,7 @@ class Review:
         with self.lock:
             out = [dict(c, place="here" if c["hash"] == self.now.hash
                         else "lost" if c.get("lost") == self.now.hash else "finding") for c in self.comments]
-            return {"hash": self.now.hash, "comments": out, "error": self.error}
+            return {"hash": self.now.hash, "comments": out, "error": self.error, "common": self.common}
 
     def put(self, value):
         text = str(value["text"]).strip()
@@ -165,7 +166,7 @@ class Review:
             self.comments = [c for c in self.comments if c["state"] != "sent" or c["id"] not in value["ids"]]
             self.store()
 
-    def send(self, _):
+    def send(self, value):
         with self.lock:
             out = [c for c in self.comments if c["state"] == "draft"]
             if not out:
@@ -173,10 +174,11 @@ class Review:
             batch = secrets.token_hex(8)
             for c in out:
                 c.update(state="sending", batch=batch)
-            self.error = ""
+            self.error, self.common = "", ""
+            self.sent = str(value.get("common", "")).strip()
             self.store()
             out.sort(key=lambda c: (c["page"], c["boxes"][0][1]))
-            say({"batch": batch, "path": self.pdf,
+            say({"batch": batch, "path": self.pdf, "common": self.sent,
                  "send": [dict(c, isLost=c["hash"] != self.now.hash) for c in out]})
 
     def speak(self, value):
@@ -192,6 +194,8 @@ class Review:
                 if c.get("batch") == value["batch"] and c["state"] == "sending":
                     c.update(state="draft" if value["error"] else "sent", batch=None)
             self.error = value["error"]
+            if value["error"]:
+                self.common = self.common or getattr(self, "sent", "")
             self.store()
 
     def find(self, c, version):
